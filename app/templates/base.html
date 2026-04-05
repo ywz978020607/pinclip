@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}PinClip{% endblock %}</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="hero">
+        <div>
+          <div class="badge">PinClip</div>
+          <h1>跨设备剪贴板</h1>
+          <p>保留两位数字代码访问，同时把最近内容直接摆在首页卡片里。</p>
+        </div>
+      </header>
+      {% block content %}{% endblock %}
+      <footer class="site-footer">
+        <a href="https://github.com/ywz978020607/pinclip" target="_blank" rel="noopener noreferrer">
+          GitHub 源码
+        </a>
+      </footer>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}查看卡片 · PinClip{% endblock %}
+{% block content %}
+<section class="panel detail-panel">
+  <div class="detail-head">
+    <a href="/" class="button-link primary back-btn">返回首页</a>
+    <div class="detail-title">
+      <div class="clip-code">#{{ clip.access_code }}</div>
+      {% if clip.device_name %}<h2>{{ clip.device_name }}</h2>{% else %}<h2>未知来源</h2>{% endif %}
+      <p class="muted">创建于 {{ clip.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+    </div>
+  </div>
+
+  <div class="detail-meta">
+    <span class="tag">查看 {{ clip.view_count }}{% if clip.view_limit %} / {{ clip.view_limit }}{% else %} / 不限{% endif %}</span>
+    <span class="tag">{% if clip.needs_password %}需要密码{% else %}无需密码{% endif %}</span>
+    <span class="tag">过期 {{ clip.expires_at.strftime('%Y-%m-%d %H:%M') }}</span>
+  </div>
+
+  {% if error %}
+    <div class="alert">{{ error }}</div>
+  {% endif %}
+
+  {% if not revealed %}
+    <form action="/clips/{{ clip.id }}/unlock" method="post" class="stack unlock-form">
+      {% if clip.needs_password %}
+      <label>
+        <span>输入密码查看原始信息</span>
+        <input type="password" name="password" placeholder="请输入密码" required />
+      </label>
+      {% else %}
+      <p class="muted">此内容无需密码，但仍需要手动确认查看。</p>
+      {% endif %}
+      <button type="submit" class="primary">查看原始信息</button>
+    </form>
+  {% else %}
+    <div class="stack">
+      <label>
+        <span>原始信息（点击内容区域可直接复制）</span>
+        <textarea id="clip-content" class="copyable" rows="12" readonly>{{ clip.content }}</textarea>
+      </label>
+      <div id="copy-toast" class="copy-toast" role="status" aria-live="polite"></div>
+      <div class="card-actions">
+        <button class="primary" type="button" id="copy-btn">复制内容</button>
+        {% if clip.attachment_name %}
+          <a class="button-link" href="/clips/{{ clip.id }}/attachment">下载附件</a>
+        {% endif %}
+        <form action="/clips/{{ clip.id }}/delete" method="post">
+          <input type="hidden" name="delete_token" value="{{ delete_token }}" />
+          <button type="submit" class="danger">删除内容</button>
+        </form>
+      </div>
+    </div>
+    <script>
+      (() => {
+        const contentEl = document.getElementById("clip-content");
+        const copyBtn = document.getElementById("copy-btn");
+        const toast = document.getElementById("copy-toast");
+        let timer = null;
+
+        const showToast = (message, ok = true) => {
+          if (!toast) return;
+          toast.textContent = message;
+          toast.classList.toggle("error", !ok);
+          toast.classList.add("show");
+          if (timer) clearTimeout(timer);
+          timer = setTimeout(() => toast.classList.remove("show"), 1300);
+        };
+
+        const copyNow = async () => {
+          const text = contentEl.value || "";
+          try {
+            if (navigator.clipboard && window.isSecureContext) {
+              await navigator.clipboard.writeText(text);
+              showToast("已复制");
+              return;
+            }
+            contentEl.focus();
+            contentEl.select();
+            const ok = document.execCommand("copy");
+            if (ok) {
+              showToast("已复制");
+            } else {
+              showToast("复制失败，请手动复制", false);
+            }
+          } catch (_) {
+            try {
+              contentEl.focus();
+              contentEl.select();
+              const ok = document.execCommand("copy");
+              showToast(ok ? "已复制" : "复制失败，请手动复制", ok);
+            } catch (_) {
+              showToast("复制失败，请手动复制", false);
+            }
+          }
+        };
+
+        contentEl.addEventListener("click", copyNow);
+        copyBtn.addEventListener("click", copyNow);
+      })();
+    </script>
+  {% endif %}
+</section>
+{% endblock %}

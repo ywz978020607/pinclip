@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}PinClip{% endblock %}
+{% block content %}
+<div class="grid">
+  <section class="panel form-panel">
+    <h2>新建分享</h2>
+    {% if created_code %}
+      <div class="notice success">
+        创建成功，本次分享代码：<strong>#{{ created_code }}</strong>
+        {% if created_share_url %}
+          <div class="share-url-row">
+            <input id="share-url" type="text" value="{{ created_share_url }}" readonly />
+            <button
+              type="button"
+              class="ghost"
+              onclick="(function(){const el=document.getElementById('share-url');try{if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(el.value);}else{el.focus();el.select();document.execCommand('copy');}alert('分享链接已复制');}catch(e){alert('复制失败，请手动复制');}})()"
+            >
+              复制链接
+            </button>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+    <form action="/clips" method="post" enctype="multipart/form-data" class="stack">
+      <label>
+        <span>原始信息</span>
+        <textarea name="content" rows="8" placeholder="粘贴文本、秘钥、命令、链接……" required></textarea>
+      </label>
+      <label>
+        <span>密码（可选，填写后即加密访问）</span>
+        <input type="password" name="password" placeholder="留空则不加密" />
+      </label>
+      <div class="inline-options">
+        <label>
+          <span>可查看次数（默认 0 不限制）</span>
+          <input type="number" name="view_limit" min="0" value="0" />
+        </label>
+        <label>
+          <span>过期时间（小时，默认 168）</span>
+          <input type="number" name="expires_in_hours" min="1" max="{{ retention_hours }}" value="{{ retention_hours }}" />
+        </label>
+      </div>
+      <label>
+        <span>附件（单个，最大 {{ max_attachment_mb }}MB）</span>
+        <input type="file" name="attachment" />
+      </label>
+      <button type="submit" class="primary">创建卡片</button>
+      <p class="muted">系统会自动生成两位数字代码与创建时间；仅保留最新 {{ max_items }} 条，每条最长 {{ retention_hours // 24 }} 天自动删除。</p>
+    </form>
+  </section>
+
+  <section class="panel list-panel">
+    <div class="panel-head">
+      <h2>最近卡片</h2>
+      <form action="/code/00" method="get" class="code-form" onsubmit="event.preventDefault(); const code=this.code.value.trim(); if(/^\d{2}$/.test(code)){ window.location.href='/code/' + code; }">
+        <input name="code" type="text" maxlength="2" pattern="\d{2}" placeholder="两位码" />
+        <button type="submit">访问</button>
+      </form>
+    </div>
+    <div class="card-list">
+      {% if clips %}
+        {% for clip in clips %}
+        <article class="clip-card">
+          <div class="clip-top">
+            <div>
+              <div class="clip-code">#{{ clip.access_code }}</div>
+              {% if clip.device_name %}<h3>{{ clip.device_name }}</h3>{% else %}<h3>未知来源</h3>{% endif %}
+            </div>
+            <div class="meta-right">
+              {% if clip.is_protected %}<span class="tag">加密</span>{% endif %}
+              {% if clip.view_limit %}<span class="tag">限次 {{ clip.view_count }}/{{ clip.view_limit }}</span>{% endif %}
+            </div>
+          </div>
+          <p class="preview">内容已隐藏，点击“查看”后显示。</p>
+          <div class="clip-meta">
+            <span>{{ clip.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+            {% if clip.attachment_name %}<span>附件：{{ clip.attachment_name }}</span>{% endif %}
+          </div>
+          <div class="card-actions">
+            <a class="button-link" href="/clips/{{ clip.id }}">查看</a>
+          </div>
+        </article>
+        {% endfor %}
+      {% else %}
+        <div class="empty">还没有内容，先创建第一张卡片吧。</div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+services:
+  pinclip:
+    image: python:3.12-slim
+    container_name: pinclip
+    working_dir: /app
+    command: >
+      sh -c "pip install --no-cache-dir -r requirements.txt &&
+      uvicorn app.main:app --host 0.0.0.0 --port 8009 --reload"
+    ports:
+      - "8009:8009"
+    environment:
+      PINCLIP_DB_URL: sqlite:////app/data/pinclip.db
+      PINCLIP_STORAGE_DIR: /app/data/storage
+      PINCLIP_MAX_ITEMS: 30
+      PINCLIP_RETENTION_HOURS: 168
+      PINCLIP_MAX_ATTACHMENT_MB: 20
+      PINCLIP_SECRET_KEY: change-me-to-a-long-random-secret
+      PINCLIP_PUBLIC_BASE_URL: https://pinclip.moyudage.top:9443
+    volumes:
+      - ./:/app
+    restart: unless-stopped
